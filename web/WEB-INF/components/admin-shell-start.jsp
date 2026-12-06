@@ -18,6 +18,7 @@
     String propiedadesClass = (adminActive != null && (adminActive.startsWith("/admin/propiedades") || adminActive.startsWith("/admin/nueva-propiedad") || adminActive.startsWith("/admin/editar-propiedad"))) ? "is-active" : "";
     String clientesClass = (adminActive != null && adminActive.startsWith("/admin/clientes")) ? "is-active" : "";
     String usuariosClass = (adminActive != null && adminActive.startsWith("/admin/usuarios")) ? "is-active" : "";
+    String reportesClass = "/admin/reportes/propiedades".equals(adminActive) ? "is-active" : "";
 %>
 <!DOCTYPE html>
 <html lang="es">
@@ -49,7 +50,10 @@
             <a class="<%= dashboardClass %>" href="<%= contextPath %>/admin/dashboard">Panel general</a>
             <a class="<%= propiedadesClass %>" href="<%= contextPath %>/admin/propiedades-jsf.xhtml">Propiedades</a>
             <a class="<%= clientesClass %>" href="<%= contextPath %>/admin/clientes">Contactos</a>
+            <% if (Boolean.TRUE.equals(request.getAttribute("esAdministrador"))) { %>
+            <a class="<%= reportesClass %>" href="<%= contextPath %>/admin/reportes/propiedades">Reportes</a>
             <a class="<%= usuariosClass %>" href="<%= contextPath %>/admin/usuarios">Usuarios</a>
+            <% } %>
         </nav>
 
         <div class="admin-sidebar-actions">

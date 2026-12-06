@@ -13,9 +13,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @WebServlet(urlPatterns = {"/contacto"})
 public class ContactoServlet extends HttpServlet {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ContactoServlet.class);
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -32,10 +37,10 @@ public class ContactoServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         Contacto contacto = new Contacto();
-        contacto.setNombre(valor(request.getParameter("nombre")));
-        contacto.setCorreo(valor(request.getParameter("correo")));
-        contacto.setTelefono(valor(request.getParameter("telefono")));
-        contacto.setMensaje(valor(request.getParameter("mensaje")));
+        contacto.setNombre(StringUtils.trimToEmpty(request.getParameter("nombre")));
+        contacto.setCorreo(StringUtils.trimToEmpty(request.getParameter("correo")));
+        contacto.setTelefono(StringUtils.trimToEmpty(request.getParameter("telefono")));
+        contacto.setMensaje(StringUtils.trimToEmpty(request.getParameter("mensaje")));
         contacto.setFecha(LocalDateTime.now());
 
         request.setAttribute("contacto", contacto);
@@ -47,18 +52,18 @@ public class ContactoServlet extends HttpServlet {
             request.setAttribute("errorContacto", "Completa nombre, correo válido y mensaje, respetando las longitudes permitidas.");
         } else {
             try {
-                if (new ContactoDAO().guardar(contacto) <= 0) throw new SQLException("No se obtuvo el ID del contacto.");
+                int id = new ContactoDAO().guardar(contacto);
+                if (id <= 0) throw new SQLException("No se obtuvo el ID del contacto.");
+                LOGGER.info("Mensaje de contacto {} registrado.", id);
                 request.getSession(true).setAttribute("mensajeContacto", "Gracias por escribirnos. Tu mensaje fue guardado correctamente.");
                 response.sendRedirect(request.getContextPath() + "/contacto");
                 return;
             } catch (SQLException | ExceptionInInitializerError | NoClassDefFoundError e) {
-                getServletContext().log("No se pudo guardar el contacto en MySQL", e);
+                LOGGER.error("No se pudo guardar el contacto en MySQL.", e);
                 request.setAttribute("errorContacto", "No se pudo guardar el mensaje. Conservamos tus datos para que puedas intentarlo nuevamente.");
             }
         }
         RequestDispatcher dispatcher = request.getRequestDispatcher("/contacto.jsp");
         dispatcher.forward(request, response);
     }
-
-    private String valor(String texto) { return texto == null ? "" : texto.trim(); }
 }

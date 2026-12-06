@@ -1,127 +1,142 @@
 package com.inmobiliaria.dao;
 
-import com.inmobiliaria.config.Conexion;
+import com.inmobiliaria.config.Persistencia;
 import com.inmobiliaria.model.Propiedad;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceException;
 import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
-import java.sql.Timestamp;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 public class PropiedadDAO {
 
     public List<Propiedad> listar() throws SQLException {
-        List<Propiedad> propiedades = new ArrayList<>();
-        String sql = "SELECT * FROM propiedades ORDER BY id DESC";
-
-        try (Connection cn = Conexion.getConnection();
-             PreparedStatement ps = cn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                propiedades.add(mapear(rs));
-            }
-        }
+        List<Propiedad> propiedades = consultar(em -> em
+                .createQuery("SELECT p FROM Propiedad p ORDER BY p.id DESC", Propiedad.class)
+                .getResultList());
+        propiedades.forEach(this::completarImagen);
         return propiedades;
     }
 
+    public List<Propiedad> listarParaReporte(String estado, String operacion) throws SQLException {
+        return consultar(em -> em.createQuery("""
+                SELECT p FROM Propiedad p
+                WHERE (:estado = '' OR p.estado = :estado)
+                  AND (:operacion = '' OR p.tipoOperacion = :operacion)
+                ORDER BY p.id DESC
+                """, Propiedad.class)
+                .setParameter("estado", estado)
+                .setParameter("operacion", operacion)
+                .getResultList());
+    }
+
     public Propiedad buscarPorId(int id) throws SQLException {
-        String sql = "SELECT * FROM propiedades WHERE id = ?";
-        try (Connection cn = Conexion.getConnection();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? mapear(rs) : null;
-            }
-        }
-    }
-
-    public int guardar(Propiedad propiedad) throws SQLException {
-        String sql = """
-                INSERT INTO propiedades
-                    (titulo, descripcion, tipo_propiedad, tipo_operacion, precio, ubicacion, direccion,
-                     habitaciones, banios, area, imagen, estado, destacada)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """;
-        try (Connection cn = Conexion.getConnection();
-             PreparedStatement ps = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            completarParametros(ps, propiedad);
-            ps.executeUpdate();
-            try (ResultSet rs = ps.getGeneratedKeys()) {
-                return rs.next() ? rs.getInt(1) : 0;
-            }
-        }
-    }
-
-    public boolean actualizar(Propiedad propiedad) throws SQLException {
-        String sql = """
-                UPDATE propiedades
-                SET titulo = ?, descripcion = ?, tipo_propiedad = ?, tipo_operacion = ?, precio = ?,
-                    ubicacion = ?, direccion = ?, habitaciones = ?, banios = ?, area = ?, imagen = ?,
-                    estado = ?, destacada = ?
-                WHERE id = ?
-                """;
-        try (Connection cn = Conexion.getConnection();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-            completarParametros(ps, propiedad);
-            ps.setInt(14, propiedad.getId());
-            return ps.executeUpdate() > 0;
-        }
-    }
-
-    public boolean eliminar(int id) throws SQLException {
-        String sql = "DELETE FROM propiedades WHERE id = ?";
-        try (Connection cn = Conexion.getConnection();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            return ps.executeUpdate() > 0;
-        }
-    }
-
-    private Propiedad mapear(ResultSet rs) throws SQLException {
-        Propiedad propiedad = new Propiedad();
-        propiedad.setId(rs.getInt("id"));
-        propiedad.setTitulo(rs.getString("titulo"));
-        propiedad.setDescripcion(rs.getString("descripcion"));
-        propiedad.setTipo(rs.getString("tipo_propiedad"));
-        propiedad.setTipoOperacion(rs.getString("tipo_operacion"));
-        propiedad.setPrecio(rs.getBigDecimal("precio"));
-        propiedad.setUbicacion(rs.getString("ubicacion"));
-        propiedad.setDireccion(rs.getString("direccion"));
-        propiedad.setHabitaciones(rs.getInt("habitaciones"));
-        propiedad.setBanos(rs.getInt("banios"));
-        propiedad.setArea(rs.getDouble("area"));
-        String imagen = rs.getString("imagen");
-        propiedad.setImagenPrincipal(imagen == null || imagen.isBlank()
-                ? imagenPorDefecto(propiedad.getTipo()) : imagen);
-        propiedad.setEstado(rs.getString("estado"));
-        propiedad.setDestacada(rs.getBoolean("destacada"));
-        Timestamp fecha = rs.getTimestamp("fecha_publicacion");
-        if (fecha != null) {
-            propiedad.setFechaPublicacion(fecha.toLocalDateTime());
+        Propiedad propiedad = consultar(em -> em.find(Propiedad.class, id));
+        if (propiedad != null) {
+            completarImagen(propiedad);
         }
         return propiedad;
     }
 
-    private void completarParametros(PreparedStatement ps, Propiedad propiedad) throws SQLException {
-        ps.setString(1, propiedad.getTitulo());
-        ps.setString(2, propiedad.getDescripcion());
-        ps.setString(3, propiedad.getTipo());
-        ps.setString(4, propiedad.getTipoOperacion());
-        ps.setBigDecimal(5, propiedad.getPrecio() != null ? propiedad.getPrecio() : BigDecimal.ZERO);
-        ps.setString(6, propiedad.getUbicacion());
-        ps.setString(7, propiedad.getDireccion());
-        ps.setInt(8, propiedad.getHabitaciones());
-        ps.setInt(9, propiedad.getBanos());
-        ps.setDouble(10, propiedad.getArea());
+    public int guardar(Propiedad propiedad) throws SQLException {
+        return escribir(em -> {
+            Propiedad nueva = new Propiedad();
+            copiarDatos(propiedad, nueva);
+            nueva.setImagenPrincipal(propiedad.getImagenPrincipal());
+            completarImagen(nueva);
+            em.persist(nueva);
+            return nueva.getId();
+        });
+    }
+
+    public boolean actualizar(Propiedad propiedad) throws SQLException {
+        return actualizar(propiedad, true);
+    }
+
+    public boolean actualizarSinCambiarImagen(Propiedad propiedad) throws SQLException {
+        return actualizar(propiedad, false);
+    }
+
+    private boolean actualizar(Propiedad propiedad, boolean incluirImagen) throws SQLException {
+        return escribir(em -> {
+            // Bloquea la fila mientras se copian los datos para preservar la imagen en cambios concurrentes.
+            Propiedad actual = em.find(Propiedad.class, propiedad.getId(), LockModeType.PESSIMISTIC_WRITE);
+            if (actual == null) {
+                return false;
+            }
+            copiarDatos(propiedad, actual);
+            if (incluirImagen) {
+                actual.setImagenPrincipal(propiedad.getImagenPrincipal());
+                completarImagen(actual);
+            }
+            return true;
+        });
+    }
+
+    public boolean eliminar(int id) throws SQLException {
+        return escribir(em -> {
+            Propiedad propiedad = em.find(Propiedad.class, id, LockModeType.PESSIMISTIC_WRITE);
+            if (propiedad == null) {
+                return false;
+            }
+            em.remove(propiedad);
+            return true;
+        });
+    }
+
+    private <T> T consultar(Function<EntityManager, T> operacion) throws SQLException {
+        try (EntityManager em = Persistencia.abrir()) {
+            return operacion.apply(em);
+        } catch (PersistenceException e) {
+            throw new SQLException("No se pudieron consultar las propiedades.", e);
+        }
+    }
+
+    private <T> T escribir(Function<EntityManager, T> operacion) throws SQLException {
+        try (EntityManager em = Persistencia.abrir()) {
+            var transaccion = em.getTransaction();
+            transaccion.begin();
+            try {
+                T resultado = operacion.apply(em);
+                transaccion.commit();
+                return resultado;
+            } catch (RuntimeException e) {
+                if (transaccion.isActive()) {
+                    try {
+                        transaccion.rollback();
+                    } catch (RuntimeException falloRollback) {
+                        e.addSuppressed(falloRollback);
+                    }
+                }
+                throw e;
+            }
+        } catch (PersistenceException e) {
+            throw new SQLException("No se pudo guardar el cambio en propiedades.", e);
+        }
+    }
+
+    private void copiarDatos(Propiedad origen, Propiedad destino) {
+        destino.setTitulo(origen.getTitulo());
+        destino.setDescripcion(origen.getDescripcion());
+        destino.setTipo(origen.getTipo());
+        destino.setTipoOperacion(origen.getTipoOperacion());
+        destino.setPrecio(origen.getPrecio() != null ? origen.getPrecio() : BigDecimal.ZERO);
+        destino.setUbicacion(origen.getUbicacion());
+        destino.setDireccion(origen.getDireccion());
+        destino.setHabitaciones(origen.getHabitaciones());
+        destino.setBanos(origen.getBanos());
+        destino.setArea(origen.getArea());
+        destino.setEstado(origen.getEstado() == null ? "DISPONIBLE" : origen.getEstado());
+        destino.setDestacada(origen.isDestacada());
+    }
+
+    private void completarImagen(Propiedad propiedad) {
         String imagen = propiedad.getImagenPrincipal();
-        ps.setString(11, imagen == null || imagen.isBlank()
-                ? imagenPorDefecto(propiedad.getTipo()) : imagen);
-        ps.setString(12, propiedad.getEstado() == null ? "DISPONIBLE" : propiedad.getEstado());
-        ps.setBoolean(13, propiedad.isDestacada());
+        if (imagen == null || imagen.isBlank()) {
+            propiedad.setImagenPrincipal(imagenPorDefecto(propiedad.getTipo()));
+        }
     }
 
     private String imagenPorDefecto(String tipo) {

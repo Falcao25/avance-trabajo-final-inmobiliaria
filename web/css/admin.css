@@ -594,6 +594,10 @@ body.admin-body {
     margin-top: 0.25rem;
 }
 
+#inventario-rest [hidden] {
+    display: none;
+}
+
 .admin-btn {
     display: inline-flex;
     align-items: center;

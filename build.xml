@@ -23,8 +23,24 @@
         <available file="${file.reference.mysql-connector-j-26.7.0.jar}" property="mysql.present"/>
         <available file="${file.reference.jakarta.faces-4.1.1.jar}" property="faces.present"/>
         <available file="${file.reference.weld-servlet-shaded-6.0.3.Final-tomcat11.jar}" property="weld.present"/>
+        <available file="web/WEB-INF/lib/${bootsfaces.file}" property="bootsfaces.present"/>
+        <available file="${file.reference.gson-2.13.2.jar}" property="gson.present"/>
+        <available file="web/WEB-INF/lib/${jquery.file}" property="jquery.present"/>
+        <available file="${file.reference.hibernate-core-7.2.26.Final.jar}" property="hibernate.present"/>
+        <available file="${file.reference.jakarta.persistence-api-3.2.0.jar}" property="persistence.present"/>
+        <available file="${file.reference.poi-5.5.1.jar}" property="poi.present"/>
+        <available file="${file.reference.poi-ooxml-5.5.1.jar}" property="poiooxml.present"/>
+        <available file="${file.reference.guava-32.0.1-jre.jar}" property="guava.present"/>
+        <available file="${file.reference.commons-lang3-3.18.0.jar}" property="commonslang.present"/>
+        <available file="${file.reference.slf4j-api-2.0.19.jar}" property="slf4j.present"/>
+        <available file="web/WEB-INF/lib/${logback-classic.file}" property="logback.present"/>
         <fail message="Faltan bibliotecas. Ejecuta tools/restore-dependencies.ps1.">
-            <condition><not><and><isset property="mysql.present"/><isset property="faces.present"/><isset property="weld.present"/></and></not></condition>
+            <condition><not><and><isset property="mysql.present"/><isset property="faces.present"/><isset property="weld.present"/>
+                <isset property="bootsfaces.present"/><isset property="gson.present"/><isset property="jquery.present"/>
+                <isset property="hibernate.present"/><isset property="persistence.present"/>
+                <isset property="poi.present"/><isset property="poiooxml.present"/>
+                <isset property="guava.present"/><isset property="commonslang.present"/>
+                <isset property="slf4j.present"/><isset property="logback.present"/></and></not></condition>
         </fail>
         <checksum file="${file.reference.mysql-connector-j-26.7.0.jar}" algorithm="SHA-256" property="mysql.actual.sha256"/>
         <checksum file="${file.reference.jakarta.faces-4.1.1.jar}" algorithm="SHA-256" property="faces.actual.sha256"/>
@@ -36,6 +52,9 @@
                 <equals arg1="${weld.actual.sha256}" arg2="${weld.sha256}"/>
             </and></not></condition>
         </fail>
+    </target>
+    <target name="-post-compile">
+        <copy file="${conf.dir}/logback.xml" todir="${build.classes.dir}"/>
     </target>
     <!--
 

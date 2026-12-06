@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui:composition xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html"
-                xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets"
+                xmlns:f="jakarta.faces.core" xmlns:ui="jakarta.faces.facelets" xmlns:b="http://bootsfaces.net/ui"
                 template="/WEB-INF/templates/admin.xhtml">
     <ui:define name="title">Propiedades</ui:define>
     <ui:define name="subtitle">Consulta las propiedades registradas y su disponibilidad.</ui:define>
@@ -13,22 +13,43 @@
                     <p>Revisa los inmuebles registrados y administra su información.</p>
                 </div>
                 <div class="admin-actions d-flex flex-wrap">
-                    <h:link id="nuevaPropiedad" styleClass="btn btn-primary admin-btn admin-btn-primary" outcome="/admin/propiedad-formulario" value="Registrar propiedad" />
-                    <h:form id="listado">
-                        <h:commandButton id="actualizar" value="Actualizar listado" action="#{propiedadListaBean.recargar}" styleClass="btn btn-outline-secondary admin-btn admin-btn-secondary" />
+                    <a class="btn btn-outline-secondary admin-btn admin-btn-secondary"
+                       href="#{request.contextPath}/admin/propiedades-rest.jsp">Abrir inventario interactivo</a>
+                    <h:link id="nuevaPropiedad" styleClass="btn btn-primary admin-btn admin-btn-primary" outcome="/admin/propiedad-formulario" value="Registrar propiedad"
+                            rendered="#{requestScope.esAdministrador}" />
+                    <h:form id="listado" rendered="#{requestScope.esAdministrador}">
+                        <b:commandButton id="actualizar" value="Actualizar listado" action="#{propiedadListaBean.recargar}" styleClass="btn btn-outline-secondary admin-btn admin-btn-secondary" />
                     </h:form>
+                    <h:link outcome="/admin/propiedades-jsf" value="Actualizar listado" rendered="#{not requestScope.esAdministrador}"
+                            styleClass="btn btn-outline-secondary admin-btn admin-btn-secondary" />
                 </div>
             </div>
             <h:panelGroup layout="block" rendered="#{not propiedadListaBean.errorCarga}" styleClass="admin-note admin-jsf-summary">
                 Propiedades registradas: <h:outputText id="cantidad" value="#{propiedadListaBean.cantidad}" />
             </h:panelGroup>
             <h:messages id="mensajes" globalOnly="true" showSummary="true" showDetail="true"
-                        layout="list" errorClass="alert alert-danger admin-error" infoClass="alert alert-success" styleClass="admin-jsf-messages" />
+                        layout="list" errorClass="alert alert-danger admin-error" warnClass="alert alert-warning"
+                        infoClass="alert alert-success" styleClass="admin-jsf-messages" />
+            <h:form id="confirmacion" rendered="#{not empty propiedadListaBean.propiedadParaEliminar}"
+                    styleClass="admin-note">
+                <h3>Confirmar eliminación</h3>
+                <p>¿Deseas eliminar la propiedad <strong><h:outputText value="#{propiedadListaBean.propiedadParaEliminar.titulo}" /></strong>?
+                    Esta acción es permanente.</p>
+                <div class="admin-actions">
+                    <h:commandButton id="confirmar" value="Eliminar propiedad" action="#{propiedadListaBean.confirmarEliminacion}"
+                                     styleClass="btn btn-danger admin-btn" />
+                    <h:commandButton id="cancelar" value="Cancelar" action="#{propiedadListaBean.cancelarEliminacion}"
+                                     styleClass="btn btn-outline-secondary admin-btn admin-btn-secondary" />
+                </div>
+            </h:form>
             <h:panelGroup id="estadoVacio" layout="block" rendered="#{propiedadListaBean.vacio}" styleClass="admin-note">
                 <strong>No hay propiedades registradas.</strong>
-                <p>Utiliza el botón Registrar propiedad para agregar una.</p>
+                <h:panelGroup layout="block" rendered="#{requestScope.esAdministrador}">
+                    <p>Utiliza el botón Registrar propiedad para agregar una.</p>
+                </h:panelGroup>
             </h:panelGroup>
-            <h:panelGroup layout="block" rendered="#{not propiedadListaBean.errorCarga and not propiedadListaBean.vacio}" styleClass="table-responsive admin-table-wrap">
+            <h:form id="inventario" rendered="#{not propiedadListaBean.errorCarga and not propiedadListaBean.vacio
+                      and empty propiedadListaBean.propiedadParaEliminar}" styleClass="table-responsive admin-table-wrap">
                 <h:dataTable id="tablaPropiedades" value="#{propiedadListaBean.propiedades}" var="propiedad" styleClass="table align-middle admin-table admin-jsf-table">
                     <f:facet name="caption"><span class="visually-hidden">Listado de propiedades registradas</span></f:facet>
                                 <h:column><f:facet name="header">ID</f:facet><h:outputText value="#{propiedad.id}" /></h:column>
@@ -46,14 +67,16 @@
                                     <f:facet name="header">Estado</f:facet>
                                     <h:outputText value="#{propiedad.estado}" styleClass="admin-status" />
                                 </h:column>
-                                <h:column>
+                                <h:column rendered="#{requestScope.esAdministrador}">
                                     <f:facet name="header">Acciones</f:facet>
                                     <h:link outcome="/admin/propiedad-formulario" value="Editar" styleClass="btn btn-outline-secondary admin-btn admin-btn-secondary">
                                         <f:param name="id" value="#{propiedad.id}" />
                                     </h:link>
+                                    <h:commandButton id="eliminar" value="Eliminar" action="#{propiedadListaBean.solicitarEliminacion(propiedad)}"
+                                                     styleClass="btn btn-outline-danger admin-btn" />
                                 </h:column>
                 </h:dataTable>
-            </h:panelGroup>
+            </h:form>
         </section>
     </ui:define>
 </ui:composition>

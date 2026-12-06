@@ -44,12 +44,14 @@
         <span>Contactos recibidos</span>
     </article>
     </div>
+    <% if (Boolean.TRUE.equals(request.getAttribute("esAdministrador"))) { %>
     <div class="col-12 col-md-6 col-xl-3">
     <article class="card admin-card h-100">
         <strong><%= request.getAttribute("errorUsuarios") == null ? String.valueOf(usuarios.size()) : "No disponible" %></strong>
         <span>Usuarios del sistema</span>
     </article>
     </div>
+    <% } %>
 </section>
 
 <jsp:include page="/WEB-INF/components/admin-shell-end.jsp" />

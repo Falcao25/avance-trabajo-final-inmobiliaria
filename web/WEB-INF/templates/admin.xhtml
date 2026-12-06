@@ -26,7 +26,10 @@
                     <a href="#{request.contextPath}/admin/dashboard">Panel general</a>
                     <h:link styleClass="is-active" outcome="/admin/propiedades-jsf" value="Propiedades" />
                     <a href="#{request.contextPath}/admin/clientes">Contactos</a>
-                    <a href="#{request.contextPath}/admin/usuarios">Usuarios</a>
+                    <ui:fragment rendered="#{requestScope.esAdministrador}">
+                        <a href="#{request.contextPath}/admin/reportes/propiedades">Reportes</a>
+                        <a href="#{request.contextPath}/admin/usuarios">Usuarios</a>
+                    </ui:fragment>
                 </nav>
                 <div class="admin-sidebar-actions">
                     <a class="admin-btn admin-btn-ghost" href="#{request.contextPath}/index.jsp">Volver al sitio</a>

@@ -6,6 +6,16 @@
 
     <display-name>proyecto-pruebasemana2</display-name>
 
+    <!-- BootsFaces reordena los recursos de esta vista antes de renderizar. -->
+    <context-param>
+        <param-name>jakarta.faces.FULL_STATE_SAVING_VIEW_IDS</param-name>
+        <param-value>/admin/propiedades-jsf.xhtml</param-value>
+    </context-param>
+    <context-param>
+        <param-name>net.bootsfaces.get_bootstrap_from_cdn</param-name>
+        <param-value>true</param-value>
+    </context-param>
+
     <!-- CDI debe inicializarse antes de Faces. Las APIs web las aporta Tomcat. -->
     <listener>
         <listener-class>org.jboss.weld.environment.servlet.Listener</listener-class>

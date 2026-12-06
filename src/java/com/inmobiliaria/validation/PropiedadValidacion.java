@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
+import org.apache.commons.lang3.StringUtils;
 
 /** Reglas compartidas por Servlet/JSP y JSF, segun el esquema y reglas del APF1. */
 public final class PropiedadValidacion {
@@ -16,7 +17,7 @@ public final class PropiedadValidacion {
     public static final List<String> ESTADOS = List.of("DISPONIBLE", "RESERVADA", "VENDIDA", "ALQUILADA");
     private PropiedadValidacion() { }
 
-    public static String texto(String valor) { return valor == null ? "" : valor.trim(); }
+    public static String texto(String valor) { return StringUtils.trimToEmpty(valor); }
 
     public static Propiedad desdeParametros(Function<String, String> parametro, boolean validarNumeros) {
         Propiedad p = new Propiedad();

@@ -1,29 +1,56 @@
 package com.inmobiliaria.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+@Entity
+@Table(name = "propiedades")
 public class Propiedad implements Serializable {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
+    @Column(nullable = false, length = 180)
     private String titulo;
-    private BigDecimal precio;
-    private String ubicacion;
-    private String tipoOperacion;
-    private String tipo;
-    private String direccion;
-    private double area;
-    private int habitaciones;
-    private int banos;
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String descripcion;
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal precio;
+    @Column(nullable = false, length = 160)
+    private String ubicacion;
+    @Column(name = "tipo_operacion", nullable = false)
+    private String tipoOperacion;
+    @Column(name = "tipo_propiedad", nullable = false)
+    private String tipo;
+    @Column(length = 220)
+    private String direccion;
+    @Column(nullable = false)
+    private double area;
+    @Column(nullable = false)
+    private int habitaciones;
+    @Column(name = "banios", nullable = false)
+    private int banos;
+    @Column(name = "imagen")
     private String imagenPrincipal;
+    @Column(nullable = false)
     private String estado;
+    @Column(nullable = false)
     private boolean destacada;
+    @Column(name = "fecha_publicacion", nullable = false, insertable = false, updatable = false)
     private LocalDateTime fechaPublicacion;
+    @Transient
     private final List<String> imagenes = new ArrayList<>();
+    @Transient
     private final List<String> caracteristicas = new ArrayList<>();
 
     public Propiedad() {

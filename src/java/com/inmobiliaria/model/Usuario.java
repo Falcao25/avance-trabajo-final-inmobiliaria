@@ -9,7 +9,6 @@ public class Usuario implements Serializable {
     private String nombre;
     private String apellido;
     private String correo;
-    private String password;
     private String rol;
     private boolean activo;
     private LocalDateTime fechaCreacion;
@@ -17,11 +16,10 @@ public class Usuario implements Serializable {
     public Usuario() {
     }
 
-    public Usuario(int id, String nombre, String correo, String password, String rol, boolean activo) {
+    public Usuario(int id, String nombre, String correo, String rol, boolean activo) {
         this.id = id;
         this.nombre = nombre;
         this.correo = correo;
-        this.password = password;
         this.rol = rol;
         this.activo = activo;
     }
@@ -56,14 +54,6 @@ public class Usuario implements Serializable {
 
     public void setCorreo(String correo) {
         this.correo = correo;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
     }
 
     public String getRol() {

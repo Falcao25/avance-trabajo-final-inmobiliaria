@@ -1,5 +1,7 @@
 /dist/
 /build/
+/target/
+/web/WEB-INF/lib/*.jar
 /nbproject/private/
 /config/database.local.properties
 /database/local/
@@ -13,5 +15,6 @@
 .env.*
 !.env.example
 /node_modules/
+/entrega/
 /docs/evidencias/**/*.tsv
 /docs/evidencias/**/*.json

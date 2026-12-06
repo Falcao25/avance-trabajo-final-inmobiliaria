@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Listado de solo lectura. El DAO abre y cierra su conexion en cada consulta. */
+/** Inventario administrativo de propiedades. */
 @Named("propiedadListaBean")
 @ViewScoped
 public class PropiedadListaBean implements Serializable {
@@ -23,6 +23,7 @@ public class PropiedadListaBean implements Serializable {
     private static final Logger LOGGER = Logger.getLogger(PropiedadListaBean.class.getName());
     private List<Propiedad> propiedades = Collections.emptyList();
     private boolean errorCarga;
+    private Propiedad propiedadParaEliminar;
 
     @PostConstruct
     public void inicializar() {
@@ -30,7 +31,39 @@ public class PropiedadListaBean implements Serializable {
     }
 
     public void recargar() {
+        cancelarEliminacion();
         cargar();
+    }
+
+    public void solicitarEliminacion(Propiedad propiedad) {
+        propiedadParaEliminar = propiedad;
+    }
+
+    public void cancelarEliminacion() {
+        propiedadParaEliminar = null;
+    }
+
+    public String confirmarEliminacion() {
+        if (propiedadParaEliminar == null) {
+            return null;
+        }
+
+        FacesContext contexto = FacesContext.getCurrentInstance();
+        try {
+            boolean eliminada = new PropiedadDAO().eliminar(propiedadParaEliminar.getId());
+            contexto.addMessage(null, new FacesMessage(
+                    eliminada ? FacesMessage.SEVERITY_INFO : FacesMessage.SEVERITY_WARN,
+                    eliminada ? "Propiedad eliminada correctamente." : "La propiedad ya no está disponible.",
+                    null));
+            cancelarEliminacion();
+            contexto.getExternalContext().getFlash().setKeepMessages(true);
+            return "/admin/propiedades-jsf?faces-redirect=true";
+        } catch (SQLException | ExceptionInInitializerError | NoClassDefFoundError e) {
+            LOGGER.log(Level.SEVERE, "No se pudo eliminar la propiedad " + propiedadParaEliminar.getId(), e);
+            contexto.addMessage(null, new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                    "No se pudo eliminar la propiedad. Intenta nuevamente.", null));
+            return null;
+        }
     }
 
     private void cargar() {
@@ -51,6 +84,10 @@ public class PropiedadListaBean implements Serializable {
 
     public List<Propiedad> getPropiedades() {
         return propiedades;
+    }
+
+    public Propiedad getPropiedadParaEliminar() {
+        return propiedadParaEliminar;
     }
 
     public int getCantidad() {

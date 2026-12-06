@@ -4,6 +4,7 @@ import com.inmobiliaria.dao.PropiedadDAO;
 import com.inmobiliaria.dao.ContactoDAO;
 import com.inmobiliaria.dao.UsuarioDAO;
 import com.inmobiliaria.model.Propiedad;
+import com.inmobiliaria.security.SesionUsuario;
 import com.inmobiliaria.validation.PropiedadValidacion;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
@@ -120,7 +121,9 @@ public class AdminServlet extends HttpServlet {
             throws ServletException, IOException {
         cargarPropiedades(request);
         cargarContactos(request);
-        cargarUsuarios(request);
+        if (Boolean.TRUE.equals(request.getAttribute("esAdministrador"))) {
+            cargarUsuarios(request);
+        }
         forward(request, response, "/admin/dashboard.jsp");
     }
 
@@ -204,7 +207,7 @@ public class AdminServlet extends HttpServlet {
 
     private boolean requiereLogin(HttpServletRequest request, HttpServletResponse response) throws IOException {
         HttpSession session = request.getSession(false);
-        if (session != null && session.getAttribute("usuarioLogueado") != null) return false;
+        if (session != null && session.getAttribute(SesionUsuario.ATRIBUTO) instanceof SesionUsuario) return false;
         response.sendRedirect(request.getContextPath() + "/login");
         return true;
     }
